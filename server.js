@@ -115,3 +115,14 @@ app.post("/api/analyze", async (req, res) => {
 app.listen(3000, () => {
   console.log("SecretInfo сервер http://localhost:3000 да ишламоқда");
 });
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "index.html"));
+});
+
+app.get("/kabinet.html", (req, res) => {
+  res.sendFile(path.join(__dirname, "kabinet.html"));
+});
+
+app.listen(3000, () => {
+  console.log("SecretInfo сервер http://localhost:3000 да ишламоқда");
+});
