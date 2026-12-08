@@ -8,18 +8,17 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
-app.use(express.static(__dirname)); // index.html шу папкада бўлса, тўғридан-тўғри очади
-
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+app.use(express.static(__dirname));
 
 const MODELS_TO_TRY = [
   "gemini-3.5-flash-lite",
   "gemini-2.5-flash-lite"
 ];
 
-async function callGeminiWithFallback(prompt) {
+async function callGeminiWithFallback(prompt, apiKey) {
   let lastError = null;
   let lastStatus = 500;
 
@@ -30,7 +29,7 @@ async function callGeminiWithFallback(prompt) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY
+        "x-goog-api-key": apiKey
       },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
@@ -59,14 +58,19 @@ async function callGeminiWithFallback(prompt) {
   throw { status: lastStatus, message: lastError || "Модель топилмади." };
 }
 
+app.get("/api/analyze", (req, res) => {
+  return res.status(405).json({ error: "Фақат POST сўров қабул қилинади." });
+});
+
 app.post("/api/analyze", async (req, res) => {
   try {
-    if (!GEMINI_API_KEY) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
       return res.status(500).json({ error: "GEMINI_API_KEY муҳит ўзгарувчиси ўрнатилмаган." });
     }
 
-    const { text, source, laws } = req.body;
-    if (!text || !text.trim()) {
+    const { text, source, laws } = req.body || {};
+    if (!text || !String(text).trim()) {
       return res.status(400).json({ error: "Матн бўш бўлмаслиги керак." });
     }
 
@@ -75,7 +79,7 @@ app.post("/api/analyze", async (req, res) => {
 Якуний ҳуқуқий хулоса ёки айблов чиқарманг — фақат эътибор қаратиш керак бўлган йўналишлар, оҳанг, мавзу ва эҳтимолий тааллуқли қонун/кодекс моддалари/бандларини кўрсатинг.
 
 Манба: ${source || "Ижтимоий тармоқ"}
-Танланган йўналишлар: ${(laws || []).join(", ")}
+Танланган йўналишлар: ${Array.isArray(laws) ? laws.join(", ") : ""}
 
 Қуйидаги JSON форматида (бошқа ортиқча матнсиз) жавоб беринг:
 {
@@ -101,7 +105,7 @@ app.post("/api/analyze", async (req, res) => {
 """${text}"""
 `;
 
-    const parsed = await callGeminiWithFallback(prompt);
+    const parsed = await callGeminiWithFallback(prompt, apiKey);
     return res.json(parsed);
   } catch (err) {
     console.error(err);
@@ -112,9 +116,6 @@ app.post("/api/analyze", async (req, res) => {
   }
 });
 
-app.listen(3000, () => {
-  console.log("SecretInfo сервер http://localhost:3000 да ишламоқда");
-});
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
@@ -123,6 +124,11 @@ app.get("/kabinet.html", (req, res) => {
   res.sendFile(path.join(__dirname, "kabinet.html"));
 });
 
-app.listen(3000, () => {
-  console.log("SecretInfo сервер http://localhost:3000 да ишламоқда");
-});
+if (!process.env.VERCEL) {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => {
+    console.log(`SecretInfo сервер http://localhost:${PORT} да ишламоқда`);
+  });
+}
+
+export default app;
