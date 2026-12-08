@@ -65,10 +65,13 @@ app.get("/api/analyze", (req, res) => {
 app.post("/api/analyze", async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
+
+
+
+
     if (!apiKey) {
       return res.status(500).json({ error: "GEMINI_API_KEY муҳит ўзгарувчиси ўрнатилмаган." });
     }
-
     const { text, source, laws } = req.body || {};
     if (!text || !String(text).trim()) {
       return res.status(400).json({ error: "Матн бўш бўлмаслиги керак." });
