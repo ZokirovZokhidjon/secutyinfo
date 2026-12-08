@@ -1,5 +1,6 @@
 {
   "rewrites": [
-    { "source": "/(.*)", "destination": "/server.js" }
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/kabinet.html", "destination": "/kabinet.html" }
   ]
 }
